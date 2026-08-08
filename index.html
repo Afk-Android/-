@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор репутации ARSENAL</title>
+<style>
+/* ===== темы через переменные ===== */
+:root{
+  --bg:#121212; --frame:#1E1E1E; --accent:#00E5FF; --accent-hover:#00B8D4;
+  --text:#E0E0E0; --result:#252525; --border:#333333; --reset:#2D2D2D;
+  --reset-hover:#3D3D3D; --subtitle:#888888; --hint:#666666;
+}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+body{background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:10px; transition:background .2s;}
+.wrap{max-width:960px; margin:0 auto;}
+.credits{position:fixed; top:8px; right:10px; font-size:10px; color:#555555; text-align:center; line-height:1.3; z-index:5; pointer-events:none;}
+header{text-align:center; padding:26px 0 6px;}
+header h1{color:var(--accent); font-size:24px;}
+.subtitle{color:var(--subtitle); font-size:11px; margin-top:2px;}
+.topbar{display:flex; justify-content:flex-start; margin-bottom:4px;}
+button{font-family:inherit; cursor:pointer; border:none; border-radius:6px;}
+#settingsBtn{background:var(--bg); color:var(--accent); font-size:12px; padding:6px 10px; border:1px solid var(--border);}
+.tabs{display:flex; gap:4px; margin:12px 0; flex-wrap:wrap;}
+.tabs button{background:var(--frame); color:var(--text); font-weight:bold; font-size:13px; padding:10px 16px;}
+.tabs button.active{background:var(--accent); color:var(--bg);}
+section{display:none;}
+section.active{display:block;}
+.card{background:var(--frame); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px;}
+label{display:block; color:var(--accent); font-weight:bold; font-size:13px; margin:8px 0 4px;}
+input,select{width:100%; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:15px;}
+input:focus,select:focus{outline:1px solid var(--accent);}
+.hint{color:var(--hint); font-size:11px; margin-top:3px;}
+.btnrow{display:flex; gap:8px; margin-top:12px;}
+.btnrow button{flex:1; padding:12px; font-weight:bold; font-size:14px;}
+.btn-accent{background:var(--accent); color:var(--bg);}
+.btn-accent:active{background:var(--accent-hover);}
+.btn-reset{background:var(--reset); color:var(--text);}
+.btn-reset:active{background:var(--reset-hover);}
+.result{background:var(--result); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-top:12px;}
+.result .head{background:var(--accent); color:var(--bg); font-weight:bold; padding:8px; font-size:14px;}
+.result-body{white-space:pre-wrap; padding:12px; font-size:13px; min-height:60px;}
+.copybtn{display:block; width:calc(100% - 24px); margin:0 12px 12px; background:var(--frame); color:var(--text); padding:9px; font-size:12px; border:1px solid var(--border);}
+.favbtn{width:100%; margin-top:6px; background:var(--bg); color:var(--text); border:1px solid var(--border); padding:8px; font-size:12px;}
+.boxname{font-weight:bold; font-size:16px; text-align:center;}
+.boxinfo{text-align:center; font-size:11px; color:var(--text); margin:4px 0 8px;}
+table{width:100%; border-collapse:collapse; font-size:12px;}
+th{background:var(--accent); color:var(--bg); padding:6px 4px;}
+td{padding:4px; text-align:center;}
+td input,td select{padding:6px; font-size:12px;}
+tr.best td{background:#14331E; color:#00FF41;}
+tr.worst td{background:#3A1414; color:#FF5252;}
+.concl{background:var(--result); border-radius:6px; padding:10px; font-weight:bold; font-size:13px; margin-top:8px;}
+.tablescroll{overflow-x:auto;}
+footer{text-align:center; color:#555555; font-size:11px; padding:16px 0;}
+/* ===== настройки ===== */
+#overlay{position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:20;}
+#overlay.open{display:flex;}
+.modal{background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:18px; width:90%; max-width:380px;}
+.modal h2{color:var(--accent); font-size:17px; margin-bottom:10px;}
+.themecard{display:flex; align-items:center; gap:10px; background:var(--frame); border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:6px; cursor:pointer;}
+.themecard .sw{width:10px; align-self:stretch; border-radius:3px;}
+.themecard.sel{border-color:var(--accent);}
+.closebtn{width:100%; margin-top:10px; background:var(--reset); color:var(--text); padding:10px; font-weight:bold;}
+.switchrow{display:flex; align-items:center; justify-content:space-between; margin:10px 0;}
+</style>
+</head>
+<body>
+<div class="credits">Создано Дюхой<br>При поддержке Qwen3.8,<br>Скуки, неадекватности<br>И главным спонсором<br>И двигателем всего этого<br>Бесоница.</div>
+<div class="wrap">
+  <div class="topbar"><button id="settingsBtn">⚙ Настройки</button></div>
+  <header>
+    <h1>⚡ КАЛЬКУЛЯТОР РЕПУТАЦИИ</h1>
+    <div class="subtitle">ARSENAL · быстрый расчёт затрат</div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="0" class="active">Предметы</button>
+    <button data-tab="1">Ящики</button>
+    <button data-tab="2">Таблица</button>
+    <button data-tab="3">История</button>
+  </nav>
+
+  <!-- ===== вкладка предметы ===== -->
+  <section id="tab0" class="active">
+    <div class="card">
+      <label>Быстрый ввод (номер)</label>
+      <input id="itemNum" inputmode="numeric" placeholder="Номер предмета">
+      <div class="hint" id="numHint"></div>
+      <label>📦 Или выберите из списка</label>
+      <select id="itemCombo"></select>
+      <button class="favbtn" id="favBtn">⭐ Добавить в избранное</button>
+      <label>💰 Цена за 1 шт. на аукционе (руб.)</label>
+      <input id="price" inputmode="decimal" value="0">
+      <div class="btnrow">
+        <button class="btn-accent" id="calcBtn">🚀 РАССЧИТАТЬ</button>
+        <button class="btn-reset" id="resetBtn">Сбросить</button>
+      </div>
+    </div>
+    <div class="result">
+      <div class="head">📊 Результат расчёта</div>
+      <div class="result-body" id="itemResult"></div>
+      <button class="copybtn" id="copyBtn">Копировать результат</button>
+    </div>
+  </section>
+
+  <!-- ===== вкладка ящики ===== -->
+  <section id="tab1">
+    <div class="card" style="text-align:center;">💰 Введите бюджет — программа посчитает, сколько ящиков можно купить</div>
+    <div id="boxesWrap"></div>
+    <div class="result">
+      <div class="head">📦 Результат расчёта ящиков</div>
+      <div class="result-body" id="boxResult"></div>
+    </div>
+  </section>
+
+  <!-- ===== вкладка таблица ===== -->
+  <section id="tab2">
+    <div class="card">
+      <div class="result" style="margin:0 0 8px;"><div class="head">📋 Сравнение выгоды предметов</div></div>
+      <div class="hint" style="margin-bottom:8px;">Введите до 6 предметов и цену — всё считается автоматически. Лучший по ₽/репа — зелёный, худший — красный.</div>
+      <div class="tablescroll">
+        <table id="batchTable">
+          <thead><tr><th>№</th><th>Предмет</th><th>Цена</th><th>Стоимость</th><th>Шт.</th><th>Вес</th><th>Репут.</th><th>₽/репа</th></tr></thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+      </div>
+      <div class="concl" id="bestLine" style="color:#888888;">📊 Заполните хотя бы одну строку — здесь появится самый выгодный вариант.</div>
+      <div class="concl" id="worstLine" style="color:#FF5252; display:none;"></div>
+      <div class="btnrow"><button class="btn-reset" id="clearBatch">🧹 Очистить таблицу</button></div>
+    </div>
+  </section>
+
+  <!-- ===== вкладка история ===== -->
+  <section id="tab3">
+    <div class="result">
+      <div class="head">🕐 Последние 5 расчётов</div>
+      <div class="result-body" id="historyBody"></div>
+    </div>
+  </section>
+
+  <footer>⚡ Лимит: максимум 1000 репутации за один обычный предмет</footer>
+</div>
+
+<!-- ===== настройки ===== -->
+<div id="overlay">
+  <div class="modal">
+    <h2>⚙ Настройки</h2>
+    <div id="themeList"></div>
+    <div class="switchrow"><span>🔊 Звук кнопок</span><input type="checkbox" id="soundChk" style="width:auto;"></div>
+    <button class="closebtn" id="closeSettings">Закрыть</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ===== список предметов =====
+// ============================================================
+const ITEMS = [
+  {name:"Очищенное вещество 07270",rep:9,weight:0.05},{name:"Папоротник",rep:12,weight:0.05},
+  {name:"Пси-маячок",rep:7,weight:0.15},{name:"Портативный квантовый генератор",rep:50,weight:3.00},
+  {name:"Блок данных «Гамма»",rep:45,weight:0.20},{name:"Блок данных «Бета»",rep:45,weight:0.20},
+  {name:"Блок данных «Альфа»",rep:45,weight:0.20},{name:"Блок данных «Лямбда»",rep:150,weight:0.20},
+  {name:"Горьколистник",rep:85,weight:0.05},{name:"Темный лимб",rep:90,weight:0.20},
+  {name:"Концентрированная лимбоплазма",rep:800,weight:0.30},{name:"Модифицированная аномальная батарея",rep:1000,weight:0.45},
+  {name:"Набор компонентов брони (мастер)",rep:2,weight:0.20},{name:"Набор компонентов оружия (мастер)",rep:6,weight:0.20},
+  {name:"Хроносфера",rep:175,weight:0.25},{name:"Малый артефактный фрагмент",rep:1,weight:0.20},
+  {name:"Обычный артефактный фрагмент",rep:2,weight:0.30},{name:"Крупный артефактный фрагмент",rep:3,weight:0.40},
+  {name:"Огромный артефактный фрагмент",rep:2,weight:0.50},{name:"Ящик с деталями",rep:6,weight:3.00},
+  {name:"Малый ящик с продовольствием",rep:1,weight:1.00},{name:"Обычный ящик с продовольствием",rep:3,weight:2.00},
+  {name:"Большой ящик с продовольствием",rep:9,weight:6.00},{name:"Ноутбук",rep:12,weight:10.00},
+  {name:"Фильтр",rep:12,weight:0.50},{name:"Дорогие сигареты",rep:5,weight:0.30},
+  {name:"Запчасти для ПДА",rep:18,weight:0.70},{name:"Медная катушка",rep:10,weight:0.30},
+  {name:"Соленоид",rep:2,weight:0.40},{name:"Рука сильного шныря",rep:9,weight:0.50},
+  {name:"Лоскут светящейся кожи",rep:15,weight:0.40},{name:"Кость мутанта",rep:6,weight:2.00},
+  {name:"Глаз сильного бурелома",rep:15,weight:1.00},{name:"Голова сильной бестии",rep:35,weight:6.00},
+  {name:"Черная селезенка",rep:150,weight:1.60},{name:"Сердце Лимб",rep:1000,weight:3.00},
+  {name:"Остатки приборов «Шепота»",rep:95,weight:2.50},{name:"Протоартефакт",rep:4,weight:0.00},
+  {name:"Комплект заводских инструментов",rep:11,weight:0.40},{name:"Драгоценности",rep:65,weight:0.20},
+  {name:"Компоненты редких сплавов",rep:35,weight:0.40},{name:"Промышленные запчасти",rep:6,weight:0.40},
+  {name:"Прототипы «Шепота»",rep:55,weight:0.30},{name:"Системы наведения",rep:35,weight:0.40},
+  {name:"Военный радиопередатчик",rep:10,weight:0.40},{name:"Ящик с запчастями",rep:1,weight:2.50},
+  {name:"Медицинские инструменты",rep:20,weight:0.50}
+];
+// ============================================================
+// ===== список ящиков =====
+// ============================================================
+const BOXES = [
+  {name:"🟣 Ящик с ресурсами (Фиолетовый)",rep:150,price:110000,weight:7.5,color:"#BF00FF"},
+  {name:"🔵 Ящик с ресурсами (Синий)",rep:150,price:150000,weight:7.5,color:"#00E5FF"}
+];
+// ============================================================
+// ===== цветовые темы =====
+// ============================================================
+const THEMES = {
+  cyan:{label:"🔵 Cyber Cyan",v:{bg:"#121212",frame:"#1E1E1E",accent:"#00E5FF","accent-hover":"#00B8D4",text:"#E0E0E0",result:"#252525",border:"#333333",reset:"#2D2D2D","reset-hover":"#3D3D3D",subtitle:"#888888",hint:"#666666"}},
+  purple:{label:"🟣 Neon Purple",v:{bg:"#0D0D0D",frame:"#1A1A2E",accent:"#BF00FF","accent-hover":"#9D00D4",text:"#F0F0F0",result:"#16213E",border:"#2A2A4A",reset:"#252540","reset-hover":"#353550",subtitle:"#9999AA",hint:"#777788"}},
+  green:{label:"🟢 Matrix Green",v:{bg:"#0A0A0A",frame:"#1A1A1A",accent:"#00FF41","accent-hover":"#00CC33",text:"#E8F5E9",result:"#1E1E1E",border:"#2E2E2E",reset:"#252525","reset-hover":"#353535",subtitle:"#88AA88",hint:"#668866"}},
+  orange:{label:"🔥 Fire Orange",v:{bg:"#141414",frame:"#1F1F1F",accent:"#FF6B35","accent-hover":"#E55A2B",text:"#FFE5D9",result:"#252020",border:"#3A3030",reset:"#2D2828","reset-hover":"#3D3838",subtitle:"#AA8877",hint:"#886655"}},
+  gold:{label:"🟡 Gold Elite",v:{bg:"#0F0F0F",frame:"#1C1C1C",accent:"#FFD700","accent-hover":"#CCB000",text:"#FFF8DC",result:"#232323",border:"#333333",reset:"#282828","reset-hover":"#383838",subtitle:"#AAAA77",hint:"#888855"}}
+};
+// ============================================================
+// ===== хранение (localStorage) =====
+// ============================================================
+function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+let favorites = lsGet("arsenal_fav", []);
+let history = lsGet("arsenal_hist", []);
+let soundOn = lsGet("arsenal_sound", true);
+// ============================================================
+// ===== форматирование чисел =====
+// ============================================================
+function fmtNum(n){ return Math.round(n).toLocaleString("ru-RU").replace(/,/g," "); }
+function fmtPerRep(x){ return x<10 ? x.toFixed(2) : fmtNum(x); }
+function formatThousands(t){
+  let c="",d=0;
+  for(const ch of t){ if(ch>="0"&&ch<="9")c+=ch; else if(ch==="."&&d===0){c+=ch;d++;} }
+  if(!c||c===".")return "";
+  if(c.includes(".")){ let p=c.split("."); let i=p[0]||"0"; return fmtNum(+i)+"."+p[1]; }
+  return fmtNum(+c);
+}
+function keepCursor(inp){
+  const raw=inp.value, f=formatThousands(raw);
+  if(raw===f)return;
+  const pos=inp.selectionStart;
+  let db=0; for(let i=0;i<pos;i++) if(raw[i]>="0"&&raw[i]<="9")db++;
+  inp.value=f; let cnt=0,np=f.length;
+  for(let i=0;i<f.length;i++){ if(f[i]>="0"&&f[i]<="9"){cnt++; if(cnt===db){np=i+1;break;}} }
+  inp.setSelectionRange(np,np);
+}
+// ============================================================
+// ===== звук (генерированный клик) =====
+// ============================================================
+let actx=null;
+function playClick(){
+  if(!soundOn)return;
+  try{
+    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+    o.type="square"; o.frequency.setValueAtTime(2800,t);
+    g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+0.06);
+  }catch(e){}
+}
+// ============================================================
+// ===== печатающая машинка =====
+// ============================================================
+function typeWriter(el,text){
+  if(el._job)clearInterval(el._job);
+  el._final=text; el.textContent=""; let i=0;
+  el._job=setInterval(()=>{ i++; el.textContent=text.slice(0,i); if(i>=text.length)clearInterval(el._job); },12);
+}
+// ============================================================
+// ===== избранное и списки =====
+// ============================================================
+function buildOptions(){
+  const arr=ITEMS.map((it,i)=>({i,fav:favorites.includes(it.name)}));
+  arr.sort((a,b)=>(a.fav===b.fav?a.i-b.i:(a.fav?-1:1)));
+  return arr.map(o=>`<option value="${o.i}">${o.fav?"⭐ ":""}${o.i+1}. ${ITEMS[o.i].name} (${ITEMS[o.i].rep} репы)</option>`).join("");
+}
+function refreshCombos(){
+  const opts=buildOptions();
+  document.getElementById("itemCombo").innerHTML=opts;
+  document.querySelectorAll(".batchSel").forEach(s=>s.innerHTML=`<option value="">—</option>`+opts);
+}
+function currentSelected(){
+  const n=document.getElementById("itemNum").value.trim();
+  if(n){ const idx=+n-1; if(idx>=0&&idx<ITEMS.length)return ITEMS[idx]; return null; }
+  const v=document.getElementById("itemCombo").value;
+  return v===""?null:ITEMS[+v];
+}
+function updateFavBtn(){
+  const it=currentSelected();
+  document.getElementById("favBtn").textContent=(it&&favorites.includes(it.name))?"💔 Убрать из избранного":"⭐ Добавить в избранное";
+}
+// ============================================================
+// ===== история =====
+// ============================================================
+function addHistory(line){ history.unshift(line); history=history.slice(0,5); lsSet("arsenal_hist",history); renderHistory(); }
+function renderHistory(){
+  document.getElementById("historyBody").textContent = history.length?history.join("\n\n"):"  История пуста...\n\n"+"─".repeat(40)+"\n\n  Здесь появятся последние 5 расчётов";
+}
+function stamp(){ const d=new Date(); const p=x=>String(x).padStart(2,"0"); return `${p(d.getDate())}.${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+// ============================================================
+// ===== расчёт предмета =====
+// ============================================================
+function calculate(){
+  playClick();
+  const it=currentSelected();
+  const num=document.getElementById("itemNum").value.trim();
+  if(num && !(+num>=1&&+num<=ITEMS.length)){ alert("Неверный номер предмета! Доступно: "+ITEMS.length); return; }
+  if(!it){ alert("Выберите предмет из списка или введите его номер!"); return; }
+  const ps=document.getElementById("price").value.trim();
+  if(!ps){ alert("Введите цену за предмет!"); return; }
+  const price=parseFloat(ps.replace(/\s/g,""));
+  if(!(price>0)){ alert("Цена должна быть больше нуля!"); return; }
+  if(it.rep<=0){ alert("У этого предмета 0 репутации — расчёт невозможен."); return; }
+  let cnt=Math.floor(1000/it.rep); if(cnt===0)cnt=1;
+  const tRep=cnt*it.rep, tCost=cnt*price, tW=cnt*it.weight;
+  const txt=`📦 ПРЕДМЕТ: ${it.name}\n⭐ Репутация за 1 шт.: ${it.rep}\n💵 Цена за 1 шт.: ${fmtNum(price)} руб.\n${"─".repeat(42)}\n🔢 КОЛИЧЕСТВО ПРЕДМЕТОВ: ${cnt} шт.\n✅ ИТОГО РЕПУТАЦИИ: ${tRep}\n⚖️ ОБЩИЙ ВЕС ПАРТИИ: ${tW.toFixed(2)} кг.\n${"─".repeat(42)}\n💰 ОБЩАЯ СТОИМОСТЬ: ${fmtNum(tCost)} руб.\n${"=".repeat(42)}`;
+  typeWriter(document.getElementById("itemResult"),txt);
+  addHistory(`🕐 ${stamp()} · 📦 ${it.name}\n   🔢 ${cnt} шт → ✅ ${tRep} репы · ⚖️ ${tW.toFixed(2)} кг\n   💰 ${fmtNum(tCost)} ₽ (${fmtNum(price)} ₽/шт)`);
+  document.getElementById("itemNum").value="";
+  updateFavBtn();
+}
+// ============================================================
+// ===== расчёт ящиков =====
+// ============================================================
+function calcBox(i){
+  playClick();
+  const b=BOXES[i], el=document.getElementById("boxBudget"+i);
+  const s=el.value.trim();
+  if(!s){ alert("Введите бюджет!"); return; }
+  const budget=parseFloat(s.replace(/\s/g,""));
+  if(!(budget>0)){ alert("Бюджет должен быть больше нуля!"); return; }
+  const n=Math.floor(budget/b.price);
+  let txt;
+  if(n===0){
+    txt=`📦 ПРЕДМЕТ: ${b.name}\n\n💰 Ваш бюджет: ${fmtNum(budget)} руб.\n💵 Цена за 1 ящик: ${fmtNum(b.price)} руб.\n\n${"─".repeat(40)}\n\n❌ Недостаточно средств даже на 1 ящик!\n${"=".repeat(40)}`;
+  }else{
+    const tRep=n*b.rep,tW=n*b.weight,rest=budget-n*b.price;
+    txt=`📦 ПРЕДМЕТ: ${b.name}\n\n💰 Ваш бюджет: ${fmtNum(budget)} руб.\n💵 Цена за 1 ящик: ${fmtNum(b.price)} руб.\n\n${"─".repeat(40)}\n\n🔢 КУПЛЕНО ЯЩИКОВ: ${n} шт.\n\n✅ ИТОГО РЕПУТАЦИИ: ${tRep}\n\n⚖️ ОБЩИЙ ВЕС: ${tW.toFixed(2)} кг.\n\n${"─".repeat(40)}\n\n💵 Потрачено: ${fmtNum(n*b.price)} руб.\n💰 Остаток: ${fmtNum(rest)} руб.\n\n${"=".repeat(40)}`;
+    addHistory(`🕐 ${stamp()} · 📦 ${b.name}\n   🔢 ${n} шт → ✅ ${tRep} репы · ⚖️ ${tW.toFixed(2)} кг\n   💰 ${fmtNum(n*b.price)} ₽`);
+  }
+  typeWriter(document.getElementById("boxResult"),txt);
+}
+// ============================================================
+// ===== таблица сравнения =====
+// ============================================================
+const BATCH=6, batchRes=[];
+function buildBatch(){
+  const tb=document.getElementById("batchBody");
+  for(let r=0;r<BATCH;r++){
+    batchRes.push({per:0});
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${r+1}</td>
+      <td><select class="batchSel" data-r="${r}"></select></td>
+      <td><input class="batchPrice" data-r="${r}" inputmode="decimal" value="0" style="width:80px;"></td>
+      <td class="c">—</td><td class="n">—</td><td class="w">—</td><td class="rp">—</td><td class="pp">—</td>`;
+    tb.appendChild(tr);
+  }
+  tb.addEventListener("change",e=>{ if(e.target.classList.contains("batchSel"))recalcRow(+e.target.dataset.r); });
+  tb.addEventListener("input",e=>{
+    if(e.target.classList.contains("batchPrice")){ keepCursor(e.target); recalcRow(+e.target.dataset.r); }
+  });
+}
+function recalcRow(r){
+  const tr=document.querySelectorAll("#batchBody tr")[r];
+  const sel=tr.querySelector(".batchSel"), inp=tr.querySelector(".batchPrice");
+  const cells={c:tr.querySelector(".c"),n:tr.querySelector(".n"),w:tr.querySelector(".w"),rp:tr.querySelector(".rp"),pp:tr.querySelector(".pp")};
+  const dash=()=>{for(const k in cells)cells[k].textContent="—";};
+  if(sel.value===""){ batchRes[r].per=0; dash(); concl(); return; }
+  const it=ITEMS[+sel.value], price=parseFloat(inp.value.replace(/\s/g,""))||0;
+  if(!(price>0)||it.rep<=0){ batchRes[r].per=0; dash(); concl(); return; }
+  let cnt=Math.floor(1000/it.rep); if(cnt===0)cnt=1;
+  const per=price/it.rep;
+  batchRes[r]={per,name:it.name};
+  cells.c.textContent=fmtNum(cnt*price); cells.n.textContent=cnt; cells.w.textContent=(cnt*it.weight).toFixed(2);
+  cells.rp.textContent=cnt*it.rep; cells.pp.textContent=fmtPerRep(per);
+  concl();
+}
+function concl(){
+  const rows=document.querySelectorAll("#batchBody tr");
+  rows.forEach(tr=>tr.classList.remove("best","worst"));
+  const valid=batchRes.map((x,i)=>({i,per:x.per})).filter(x=>x.per>0);
+  const best=document.getElementById("bestLine"),worst=document.getElementById("worstLine");
+  if(!valid.length){ best.style.color="#888888"; best.textContent="📊 Заполните хотя бы одну строку — здесь появится самый выгодный вариант."; worst.style.display="none"; return; }
+  const bi=valid.reduce((a,b)=>a.per<=b.per?a:b).i;
+  rows[bi].classList.add("best");
+  best.style.color="#00FF41"; best.textContent=`🏆 Самый выгодный:  ${batchRes[bi].name}  —  ${fmtPerRep(batchRes[bi].per)} ₽/репа`;
+  if(valid.length>=2){ const wi=valid.reduce((a,b)=>a.per>=b.per?a:b).i; rows[wi].classList.add("worst"); worst.style.display="block"; worst.textContent=`💸 Самый невыгодный:  ${batchRes[wi].name}  —  ${fmtPerRep(batchRes[wi].per)} ₽/репа`; }
+  else worst.style.display="none";
+}
+// ============================================================
+// ===== вкладки =====
+// ============================================================
+document.querySelectorAll(".tabs button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    playClick();
+    document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+    document.getElementById("tab"+b.dataset.tab).classList.add("active");
+  });
+});
+// ============================================================
+// ===== темы =====
+// ============================================================
+function applyTheme(key){
+  const t=THEMES[key]; if(!t)return;
+  for(const k in t.v)document.documentElement.style.setProperty("--"+k,t.v[k]);
+  lsSet("arsenal_theme",key); renderThemeList();
+}
+function renderThemeList(){
+  const cur=lsGet("arsenal_theme","cyan"), box=document.getElementById("themeList");
+  box.innerHTML="";
+  for(const k in THEMES){
+    const d=document.createElement("div");
+    d.className="themecard"+(k===cur?" sel":"");
+    d.innerHTML=`<div class="sw" style="background:${THEMES[k].v.accent}"></div><span>${THEMES[k].label}</span>`;
+    d.onclick=()=>{playClick();applyTheme(k);};
+    box.appendChild(d);
+  }
+}
+// ============================================================
+// ===== инициализация =====
+// ============================================================
+function init(){
+  document.getElementById("numHint").textContent="Введите число от 1 до "+ITEMS.length;
+  refreshCombos(); buildBatch(); renderHistory(); renderThemeList();
+  applyTheme(lsGet("arsenal_theme","cyan"));
+  document.getElementById("soundChk").checked=soundOn;
+  // ящики
+  const bw=document.getElementById("boxesWrap");
+  BOXES.forEach((b,i)=>{
+    const c=document.createElement("div"); c.className="card";
+    c.innerHTML=`<div class="boxname" style="color:${b.color}">${b.name}</div>
+      <div class="boxinfo">💵 Цена: ${fmtNum(b.price)} руб. · ⭐ Репутация: ${b.rep} · ⚖️ Вес: ${b.weight} кг</div>
+      <label>💰 Ваш бюджет (руб.)</label><input id="boxBudget${i}" inputmode="decimal" value="0">
+      <div class="btnrow"><button class="btn-accent" data-b="${i}">РАССЧИТАТЬ</button></div>`;
+    bw.appendChild(c);
+  });
+  bw.addEventListener("click",e=>{ if(e.target.dataset.b!=null)calcBox(+e.target.dataset.b); });
+  bw.addEventListener("input",e=>{ if(e.target.id&&e.target.id.startsWith("boxBudget"))keepCursor(e.target); });
+  // события
+  document.getElementById("calcBtn").onclick=calculate;
+  document.getElementById("price").addEventListener("input",e=>keepCursor(e.target));
+  document.getElementById("price").addEventListener("keydown",e=>{if(e.key==="Enter")calculate();});
+  document.getElementById("itemNum").addEventListener("input",()=>{document.getElementById("itemCombo").value="";updateFavBtn();});
+  document.getElementById("itemCombo").addEventListener("change",()=>{document.getElementById("itemNum").value="";updateFavBtn();});
+  document.getElementById("favBtn").onclick=()=>{
+    playClick();
+    const it=currentSelected(); if(!it){alert("Сначала выберите предмет!");return;}
+    if(favorites.includes(it.name))favorites=favorites.filter(x=>x!==it.name); else favorites.push(it.name);
+    lsSet("arsenal_fav",favorites); refreshCombos(); updateFavBtn();
+  };
+  document.getElementById("resetBtn").onclick=()=>{
+    playClick();
+    document.getElementById("itemNum").value=""; document.getElementById("itemCombo").value="";
+    document.getElementById("price").value="0";
+    const t="  Ожидание ввода данных...\n"+"─".repeat(40)+"\n  1. Выберите предмет\n  2. Укажите цену\n  3. Нажмите «РАССЧИТАТЬ»";
+    document.getElementById("itemResult").textContent=t; document.getElementById("boxResult").textContent=t;
+    updateFavBtn();
+  };
+  document.getElementById("copyBtn").onclick=()=>{
+    playClick();
+    const t=document.getElementById("itemResult")._final||"";
+    if(!t||t.includes("Ожидание")){alert("Сначала выполните расчёт!");return;}
+    navigator.clipboard.writeText(t).then(()=>{const b=document.getElementById("copyBtn");b.textContent="✅ Скопировано!";setTimeout(()=>b.textContent="Копировать результат",1200);});
+  };
+  document.getElementById("clearBatch").onclick=()=>{
+    playClick();
+    document.querySelectorAll("#batchBody tr").forEach(tr=>{tr.querySelector(".batchSel").value="";tr.querySelector(".batchPrice").value="0";});
+    batchRes.forEach(x=>x.per=0);
+    document.querySelectorAll("#batchBody tr").forEach(tr=>{["c","n","w","rp","pp"].forEach(cl=>tr.querySelector("."+cl).textContent="—");});
+    concl();
+  };
+  document.getElementById("settingsBtn").onclick=()=>{playClick();document.getElementById("overlay").classList.add("open");};
+  document.getElementById("closeSettings").onclick=()=>{playClick();document.getElementById("overlay").classList.remove("open");};
+  document.getElementById("soundChk").onchange=e=>{soundOn=e.target.checked;lsSet("arsenal_sound",soundOn);playClick();};
+  // стартовый текст
+  const t="  Ожидание ввода данных...\n"+"─".repeat(40)+"\n  1. Выберите предмет\n  2. Укажите цену\n  3. Нажмите «РАССЧИТАТЬ»";
+  document.getElementById("itemResult").textContent=t; document.getElementById("boxResult").textContent=t;
+  updateFavBtn();
+}
+init();
+</script>
+</body>
+</html>
